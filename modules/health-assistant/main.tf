@@ -95,7 +95,6 @@ resource "azurerm_linux_function_app" "health_assistant" {
     "WEBSITE_RUN_FROM_PACKAGE"                      = "0"
     "FUNCTIONS_WORKER_RUNTIME"                      = "python"
     "ApplicationInsightsAgent_EXTENSION_VERSION"    = var.application_insights_extension_version
-    "AzureWebJobsStorage"                           = azurerm_storage_account.health.primary_connection_string
     "AZURE_STORAGE_ACCOUNT_URL"                     = azurerm_storage_account.health.primary_blob_endpoint
     "PUBLIC_BASE_URL"                               = "https://${var.dns_subdomain}.${var.zone_name}"
     "PLUGIN_LOGO_URL"                               = var.plugin_logo_url

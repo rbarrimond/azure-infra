@@ -9,6 +9,9 @@ terraform {
     azapi = {
       source = "Azure/azapi"
     }
+    external = {
+      source = "hashicorp/external"
+    }
     http = {
       source = "hashicorp/http"
     }
@@ -35,6 +38,13 @@ locals {
 
 data "http" "health_assistant_openapi" {
   url = var.openapi_spec_url
+}
+
+data "external" "openapi_apim" {
+  program = ["ruby", "${path.module}/convert_openapi.rb"]
+  query = {
+    content = data.http.health_assistant_openapi.response_body
+  }
 }
 
 data "azurerm_function_app_host_keys" "health_assistant" {
@@ -132,7 +142,7 @@ resource "azurerm_api_management_api" "health_assistant_source" {
 
   import {
     content_format = "openapi"
-    content_value  = data.http.health_assistant_openapi.response_body
+    content_value  = data.external.openapi_apim.result.content
   }
 }
 
@@ -211,52 +221,48 @@ resource "azapi_resource" "mcp_tool" {
   depends_on = [azurerm_api_management_api.health_assistant_source]
 }
 
-resource "azapi_resource" "mcp_policy" {
-  type      = "Microsoft.ApiManagement/service/apis/policies@2025-09-01-preview"
-  name      = "policy"
-  parent_id = azapi_resource.mcp_server.id
+resource "azurerm_api_management_api_policy" "mcp" {
+  api_name            = local.mcp_server_id
+  api_management_name = azurerm_api_management.health_assistant_mcp.name
+  resource_group_name = var.resource_group_name
+  xml_content         = <<-XML
+    <policies>
+      <inbound>
+        <base />
+        <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. A valid Health Assistant MCP access token is required.">
+          <openid-config url="https://login.microsoftonline.com/${var.tenant_id}/v2.0/.well-known/openid-configuration" />
+          <audiences>
+            <audience>${local.mcp_audience}</audience>
+          </audiences>
+          <required-claims>
+            <claim name="scp" match="any">
+              <value>${local.mcp_scope}</value>
+            </claim>
+            ${local.mcp_allowed_client_xml}
+          </required-claims>
+        </validate-jwt>
+        <rate-limit-by-key calls="60" renewal-period="60" counter-key="@(context.Request.IpAddress)" />
+      </inbound>
+      <backend>
+        <base />
+      </backend>
+      <outbound>
+        <base />
+      </outbound>
+      <on-error>
+        <choose>
+          <when condition="@(context.LastError != null && context.LastError.Source == &quot;validate-jwt&quot;)">
+            <set-header name="WWW-Authenticate" exists-action="override">
+              <value>Bearer resource_metadata="${azurerm_api_management.health_assistant_mcp.gateway_url}/.well-known/oauth-protected-resource", scope="${local.mcp_scope_uri}"</value>
+            </set-header>
+          </when>
+        </choose>
+        <base />
+      </on-error>
+    </policies>
+  XML
 
-  body = {
-    properties = {
-      format = "rawxml"
-      value  = <<-XML
-        <policies>
-          <inbound>
-            <base />
-            <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="Unauthorized. A valid Health Assistant MCP access token is required.">
-              <openid-config url="https://login.microsoftonline.com/${var.tenant_id}/v2.0/.well-known/openid-configuration" />
-              <audiences>
-                <audience>${local.mcp_audience}</audience>
-              </audiences>
-              <required-claims>
-                <claim name="scp" match="any">
-                  <value>${local.mcp_scope}</value>
-                </claim>
-                ${local.mcp_allowed_client_xml}
-              </required-claims>
-            </validate-jwt>
-            <rate-limit-by-key calls="60" renewal-period="60" counter-key="@(context.Request.IpAddress)" />
-          </inbound>
-          <backend>
-            <base />
-          </backend>
-          <outbound>
-            <base />
-          </outbound>
-          <on-error>
-            <choose>
-              <when condition="@(context.LastError != null && context.LastError.Source == &quot;validate-jwt&quot;)">
-                <set-header name="WWW-Authenticate" exists-action="override">
-                  <value>Bearer resource_metadata="${azurerm_api_management.health_assistant_mcp.gateway_url}/.well-known/oauth-protected-resource", scope="${local.mcp_scope_uri}"</value>
-                </set-header>
-              </when>
-            </choose>
-            <base />
-          </on-error>
-        </policies>
-      XML
-    }
-  }
+  depends_on = [azapi_resource.mcp_server]
 }
 
 resource "azurerm_api_management_api" "oauth_metadata" {
