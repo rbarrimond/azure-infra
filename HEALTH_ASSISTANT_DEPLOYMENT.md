@@ -18,6 +18,12 @@ Your health assistant now has a complete Terraform infrastructure module that pr
   - Application Insights integration for monitoring
 - **DNS CNAME** (`health.azure.barrimond.net`) pointing to Function App
 - **Key Vault Secrets** for Withings API credentials
+- **Azure API Management** for the Health Assistant MCP server
+  - Imports the authoritative semantic OpenAPI document
+  - Publishes only the documented workout, planning, physiometric, training-state, and memory tools
+  - Validates Microsoft Entra access tokens and the `mcp.access` delegated scope
+  - Publishes OAuth Protected Resource Metadata for MCP clients
+  - Retrieves the Function key from Key Vault through APIM managed identity
 
 ## Deployment Steps
 
@@ -41,6 +47,31 @@ Expected resources:
 - Existing storage, tables, DNS, and Key Vault resources remain in place
 
 **Deployment time**: ~3-5 minutes
+
+API Management can take substantially longer than the existing Function and storage resources on first creation.
+
+### MCP OAuth Setup
+
+Terraform creates the MCP resource application and delegated scope. After the first successful deployment, read:
+
+```bash
+terraform output health_assistant_mcp_server_url
+terraform output health_assistant_mcp_oauth_protected_resource_url
+terraform output health_assistant_mcp_resource_application_client_id
+terraform output health_assistant_mcp_scope
+```
+
+Register or configure the ChatGPT MCP OAuth client against the emitted resource application and scope. If the client application ID is known, add it to:
+
+```hcl
+health_assistant_mcp_allowed_client_application_ids = [
+  "<chatgpt-mcp-client-application-id>"
+]
+```
+
+With an empty list, APIM validates the tenant, audience, signature, lifetime, and delegated `mcp.access` scope. Supplying client IDs additionally enforces the `azp` claim.
+
+The MCP server does not require an APIM subscription key; bearer-token authentication is the public ChatGPT contract. The Function key is backend-only and must not be configured in ChatGPT.
 
 ### 2. Deploy Function App Code
 

@@ -20,6 +20,14 @@ terraform {
       source  = "hashicorp/azuread"
       version = "~> 3.0"
     }
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.0"
+    }
+    http = {
+      source  = "hashicorp/http"
+      version = "~> 3.0"
+    }
   }
 
   required_version = ">= 1.3.0"
@@ -200,4 +208,101 @@ module "health_assistant" {
   }
 
   depends_on = [module.core, module.the_rob_vault]
+}
+
+module "health_assistant_mcp" {
+  source                         = "./modules/health-assistant-mcp"
+  suffix                         = local.health_assistant_suffix
+  location                       = var.region
+  resource_group_name            = module.core.resource_group_name
+  tenant_id                      = var.tenant_id
+  key_vault_id                   = module.core.key_vault_id
+  function_app_name              = module.health_assistant.function_app_name
+  function_app_url               = module.health_assistant.api_endpoint
+  openapi_spec_url               = var.health_assistant_mcp_openapi_spec_url
+  log_analytics_workspace_id     = module.core.application_insights_workspace_id
+  publisher_name                 = var.health_assistant_mcp_publisher_name
+  publisher_email                = var.health_assistant_mcp_publisher_email
+  allowed_client_application_ids = var.health_assistant_mcp_allowed_client_application_ids
+
+  mcp_tools = {
+    getAgentContext = {
+      operation_id = "getAgentContext"
+      description  = "Load athlete preferences and non-archived observations at conversation start."
+    }
+    getAgentPreferences = {
+      operation_id = "getAgentPreferences"
+      description  = "List persistent athlete preferences with lifecycle filtering."
+    }
+    createAgentPreference = {
+      operation_id = "createAgentPreference"
+      description  = "Create a durable preference after explicit user confirmation."
+    }
+    updateAgentPreference = {
+      operation_id = "updateAgentPreference"
+      description  = "Update or transition one preference lifecycle state."
+    }
+    listAgentObservations = {
+      operation_id = "listAgentObservations"
+      description  = "List persistent training observations, flags, and constraints."
+    }
+    addAgentObservation = {
+      operation_id = "addAgentObservation"
+      description  = "Create a persistent training observation with optional expiration."
+    }
+    updateAgentObservation = {
+      operation_id = "updateAgentObservation"
+      description  = "Resolve, reactivate, or archive an existing observation."
+    }
+    getPlanningContext = {
+      operation_id = "getPlanningContext"
+      description  = "Load short-horizon planning, workload, readiness, and source-freshness context."
+    }
+    listWorkouts = {
+      operation_id = "listWorkouts"
+      description  = "List compact workout projections for filtering and session selection."
+    }
+    getWorkout = {
+      operation_id = "getWorkout"
+      description  = "Get the detailed metric record for one selected workout."
+    }
+    getWorkoutLap = {
+      operation_id = "getWorkoutLap"
+      description  = "Get one numbered lap from a selected workout."
+    }
+    listWeeklyRollups = {
+      operation_id = "listWeeklyRollups"
+      description  = "List bounded weekly training rollups for longitudinal analysis."
+    }
+    getZoneDistribution = {
+      operation_id = "getZoneDistribution"
+      description  = "Get time-in-zone minutes and percentages for a bounded window."
+    }
+    getEfficiencyTrends = {
+      operation_id = "getEfficiencyTrends"
+      description  = "Get aerobic efficiency and decoupling trends over a bounded window."
+    }
+    getCurrentPhysiometrics = {
+      operation_id = "getCurrentPhysiometrics"
+      description  = "Get the latest canonical physiometric snapshot."
+    }
+    getPhysiometricsHistory = {
+      operation_id = "getPhysiometricsHistory"
+      description  = "Get canonical physiometric time-series data and metric filters."
+    }
+    getCurrentTrainingState = {
+      operation_id = "getCurrentTrainingState"
+      description  = "Get the latest computed training-state snapshot."
+    }
+    getTrainingStateHistory = {
+      operation_id = "getTrainingStateHistory"
+      description  = "Get bounded training-state history for trajectory analysis."
+    }
+  }
+
+  default_tags = {
+    environment = var.environment
+    project     = "health-assistant-mcp"
+  }
+
 }

@@ -2,6 +2,7 @@
 subscription_id           = "REPLACE_SUBSCRIPTION_ID"
 tenant_id                 = "REPLACE_TENANT_ID"
 region                    = "eastus2"
+environment               = "prod"
 github_token              = "REPLACE_GITHUB_TOKEN"
 bungie_client_id          = "REPLACE_BUNGIE_CLIENT_ID"
 bungie_client_secret      = "REPLACE_BUNGIE_CLIENT_SECRET"
@@ -30,6 +31,8 @@ default_ftp                           = "250"
 hr_zone_basis                         = "HRmax"
 hr_zone_reference_bpm                 = "0"
 health_assistant_plugin_contact_email = "REPLACE_CONTACT_EMAIL"
+health_assistant_mcp_openapi_spec_url = "https://raw.githubusercontent.com/rbarrimond/health_assistant/main/api_docs/openapi.yaml"
+health_assistant_mcp_allowed_client_application_ids = []
 
 garmin_email       = "REPLACE_GARMIN_EMAIL"
 garmin_password    = "REPLACE_GARMIN_PASSWORD"
@@ -43,7 +46,7 @@ garmin_async_queue_enabled   = "false"
 
 # Planning-context pre-sync feature flags
 # Set to "true" to allow Garmin sources to run during /api/planning/context hydration
-planning_presync_garmin_activities_enabled   = "false"
+planning_presync_garmin_activities_enabled    = "false"
 planning_presync_garmin_physiometrics_enabled = "false"
 
 # Azure OpenAI embedding deployment (Baldwin module)

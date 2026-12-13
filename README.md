@@ -22,7 +22,7 @@ Projects managed in this repo:
 
 - **Baldwin**: Static website + supporting Function App
 - **The Rob Vault**: Destiny 2 vault backend (Function App + SQL DB + Azure OpenAI deployment)
-- **Health Assistant**: Health data ingestion and analytics (Function App + Storage tables + OneDrive + Withings integrations)
+- **Health Assistant**: Health data ingestion and analytics, plus an APIM-hosted MCP server for ChatGPT
 - **Core Infrastructure**: Shared services (resource group, storage, DNS, Key Vault, monitoring, OpenAI account)
 
 Key Azure services used:
@@ -46,7 +46,8 @@ modules/
 ├── core/               # Shared foundation (RG, Storage, DNS, Key Vault, SQL Server, AI)
 ├── baldwin/            # Static Web App + Function App + DNS
 ├── the_rob_vault/      # SQL DB + Function App + DNS + AI deployment
-└── health-assistant/   # Storage tables + Function App + DNS + integrations
+├── health-assistant/   # Storage tables + Function App + DNS + integrations
+└── health-assistant-mcp/ # APIM MCP gateway + Entra OAuth + tool catalog
 ```
 
 ### Core Module
@@ -95,6 +96,18 @@ Provisioned resources:
 - Linux Function App (Python 3.13)
 - Key Vault secrets for Withings and OneDrive credentials
 - CNAME + custom domain + managed TLS (`health.azure.barrimond.net`)
+
+### Health Assistant MCP Module
+
+Provisioned resources:
+
+- Azure API Management (Standard v2 by default)
+- Entra ID MCP resource application and delegated `mcp.access` scope
+- OpenAPI-backed source API and Function-key injection from Key Vault
+- REST-to-MCP server and explicit 18-tool allowlist through the APIM preview API
+- OAuth Protected Resource Metadata endpoint
+- MCP JWT validation and rate-limiting policy
+- APIM diagnostic settings in the shared Log Analytics workspace
 
 ## Prerequisites
 

@@ -141,6 +141,30 @@ variable "health_assistant_plugin_legal_url" {
   default     = "https://github.com/rbarrimond/health_assistant/blob/main/README.md"
 }
 
+variable "health_assistant_mcp_openapi_spec_url" {
+  description = "Authoritative OpenAPI URL imported by APIM for MCP tool generation."
+  type        = string
+  default     = "https://raw.githubusercontent.com/rbarrimond/health_assistant/main/api_docs/openapi.yaml"
+}
+
+variable "health_assistant_mcp_publisher_name" {
+  description = "Publisher name displayed by API Management."
+  type        = string
+  default     = "Robert Barrimond"
+}
+
+variable "health_assistant_mcp_publisher_email" {
+  description = "Publisher email used for API Management notifications."
+  type        = string
+  default     = "rbarrimond+health-assistant@users.noreply.github.com"
+}
+
+variable "health_assistant_mcp_allowed_client_application_ids" {
+  description = "Optional Entra client application IDs allowed to call Health Assistant MCP. Set after registering the ChatGPT MCP OAuth client."
+  type        = list(string)
+  default     = []
+}
+
 variable "onedrive_client_id" {
   description = "OneDrive (personal) OAuth client ID."
   type        = string

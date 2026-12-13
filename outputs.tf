@@ -123,3 +123,23 @@ output "health_assistant_healthcheck_url" {
   value       = module.health_assistant.healthcheck_url
   description = "Health check endpoint for the Health Assistant Function App"
 }
+
+output "health_assistant_mcp_server_url" {
+  value       = module.health_assistant_mcp.mcp_server_url
+  description = "APIM-hosted Health Assistant MCP endpoint."
+}
+
+output "health_assistant_mcp_oauth_protected_resource_url" {
+  value       = module.health_assistant_mcp.oauth_protected_resource_url
+  description = "OAuth Protected Resource Metadata endpoint for MCP clients."
+}
+
+output "health_assistant_mcp_resource_application_client_id" {
+  value       = module.health_assistant_mcp.mcp_resource_application_client_id
+  description = "Microsoft Entra resource application client ID used as the MCP token audience."
+}
+
+output "health_assistant_mcp_scope" {
+  value       = module.health_assistant_mcp.mcp_scope
+  description = "Delegated scope clients request for Health Assistant MCP."
+}
