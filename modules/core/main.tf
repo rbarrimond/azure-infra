@@ -157,6 +157,7 @@ resource "azurerm_postgresql_flexible_server" "core" {
   name                          = "psql-${var.suffix}"
   resource_group_name           = azurerm_resource_group.core.name
   location                      = azurerm_resource_group.core.location
+  zone                          = "1"
   version                       = var.postgres_version
   sku_name                      = var.postgres_sku_name
   storage_mb                    = var.postgres_storage_mb
@@ -168,11 +169,11 @@ resource "azurerm_postgresql_flexible_server" "core" {
 }
 
 resource "azurerm_postgresql_flexible_server_firewall_rule" "allow_azure_services" {
-  count             = var.postgres_allow_azure_services ? 1 : 0
-  name              = "allow-azure-services"
-  server_id         = azurerm_postgresql_flexible_server.core.id
-  start_ip_address  = "0.0.0.0"
-  end_ip_address    = "0.0.0.0"
+  count            = var.postgres_allow_azure_services ? 1 : 0
+  name             = "allow-azure-services"
+  server_id        = azurerm_postgresql_flexible_server.core.id
+  start_ip_address = "0.0.0.0"
+  end_ip_address   = "0.0.0.0"
 }
 
 resource "azurerm_cognitive_account" "core" {

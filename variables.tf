@@ -165,6 +165,12 @@ variable "health_assistant_mcp_allowed_client_application_ids" {
   default     = []
 }
 
+variable "health_assistant_mcp_allowed_user_object_ids" {
+  description = "Optional Entra user object IDs allowed to call Health Assistant MCP."
+  type        = list(string)
+  default     = []
+}
+
 variable "onedrive_client_id" {
   description = "OneDrive (personal) OAuth client ID."
   type        = string

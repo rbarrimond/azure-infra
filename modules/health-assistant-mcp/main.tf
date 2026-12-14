@@ -34,6 +34,11 @@ locals {
       ${join("", [for client_id in var.allowed_client_application_ids : "<value>${client_id}</value>"])}
     </claim>
   XML
+  mcp_allowed_user_xml   = length(var.allowed_user_object_ids) == 0 ? "" : <<-XML
+    <claim name="oid" match="any">
+      ${join("", [for object_id in var.allowed_user_object_ids : "<value>${lower(object_id)}</value>"])}
+    </claim>
+  XML
 }
 
 data "http" "health_assistant_openapi" {
@@ -164,6 +169,7 @@ resource "azurerm_api_management_api_policy" "health_assistant_source" {
               <value>${local.mcp_scope}</value>
             </claim>
             ${local.mcp_allowed_client_xml}
+            ${local.mcp_allowed_user_xml}
           </required-claims>
         </validate-jwt>
         <set-header name="x-functions-key" exists-action="override">
@@ -239,6 +245,7 @@ resource "azurerm_api_management_api_policy" "mcp" {
               <value>${local.mcp_scope}</value>
             </claim>
             ${local.mcp_allowed_client_xml}
+            ${local.mcp_allowed_user_xml}
           </required-claims>
         </validate-jwt>
         <rate-limit-by-key calls="60" renewal-period="60" counter-key="@(context.Request.IpAddress)" />

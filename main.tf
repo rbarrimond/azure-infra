@@ -228,6 +228,7 @@ module "health_assistant_mcp" {
   publisher_name                 = var.health_assistant_mcp_publisher_name
   publisher_email                = var.health_assistant_mcp_publisher_email
   allowed_client_application_ids = var.health_assistant_mcp_allowed_client_application_ids
+  allowed_user_object_ids        = var.health_assistant_mcp_allowed_user_object_ids
 
   mcp_tools = {
     getAgentContext = {

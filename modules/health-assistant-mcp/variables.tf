@@ -65,6 +65,17 @@ variable "allowed_client_application_ids" {
   default     = []
 }
 
+variable "allowed_user_object_ids" {
+  description = "Optional Entra user object IDs allowed to invoke the MCP and source APIs."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.allowed_user_object_ids : can(regex("^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$", id))])
+    error_message = "Each allowed user object ID must be a UUID."
+  }
+}
+
 variable "mcp_tools" {
   description = "MCP tool names and descriptions mapped to Health Assistant OpenAPI operation IDs."
   type = map(object({
