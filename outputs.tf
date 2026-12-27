@@ -126,7 +126,7 @@ output "health_assistant_healthcheck_url" {
 
 output "health_assistant_mcp_server_url" {
   value       = module.health_assistant_mcp.mcp_server_url
-  description = "APIM-hosted Health Assistant MCP endpoint."
+  description = "Native Health Assistant MCP endpoint on the Function App."
 }
 
 output "health_assistant_mcp_oauth_protected_resource_url" {

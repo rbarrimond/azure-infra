@@ -337,3 +337,7 @@ variable "deferred_retry_queue_name" {
   type        = string
   default     = "rate-limit-deferrals"
 }
+
+variable "mcp_settings" {
+  type = map(string)
+}
