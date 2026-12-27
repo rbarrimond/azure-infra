@@ -56,7 +56,7 @@ variable "publisher_email" {
 variable "sku_name" {
   description = "Production API Management SKU."
   type        = string
-  default     = "StandardV2_1"
+  default     = "BasicV2_1"
 }
 
 variable "allowed_client_application_ids" {

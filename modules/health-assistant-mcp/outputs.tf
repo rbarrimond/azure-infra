@@ -21,11 +21,3 @@ output "mcp_resource_application_client_id" {
 output "mcp_scope" {
   value = local.mcp_scope_uri
 }
-
-output "gateway_url" {
-  value = azurerm_api_management.health_assistant_mcp.gateway_url
-}
-
-output "metadata_api" {
-  value = azurerm_api_management_api.oauth_metadata.name
-}

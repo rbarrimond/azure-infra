@@ -141,7 +141,7 @@ module "baldwin" {
 }
 
 module "the_rob_vault" {
-  enable_banshee                         = var.banshee_access != null
+  banshee_settings                       = one(module.banshee[*].settings)
   source                                 = "./modules/the_rob_vault"
   suffix                                 = "therobvault-${var.environment}-${random_string.module_suffix.result}"
   location                               = var.region

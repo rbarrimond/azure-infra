@@ -1,27 +1,23 @@
-variable "enable_banshee" {
-  type    = bool
-  default = false
+variable "banshee_settings" {
+  description = "Null keeps the Banshee MCP endpoint disabled."
+  type = object({
+    BANSHEE_TENANT_ID = string
+    BANSHEE_AUDIENCE  = string
+    BANSHEE_SCOPE     = string
+    BANSHEE_USERS     = string
+    BANSHEE_CLIENTS   = string
+  })
+  default = null
 }
 
-resource "random_password" "banshee_gateway" {
-  count   = var.enable_banshee ? 1 : 0
-  length  = 48
-  special = false
-}
-
-resource "azurerm_key_vault_secret" "banshee_gateway" {
-  count        = var.enable_banshee ? 1 : 0
-  name         = "banshee-gateway-secret"
-  key_vault_id = var.key_vault_id
-  value        = random_password.banshee_gateway[0].result
-}
-
-output "banshee_gateway_secret_id" {
-  value = one(azurerm_key_vault_secret.banshee_gateway[*].versionless_id)
+resource "azurerm_storage_table" "banshee_limits" {
+  count              = var.banshee_settings == null ? 0 : 1
+  name               = "BansheeLimits"
+  storage_account_id = azurerm_storage_account.the_rob_vault_storage.id
 }
 
 locals {
-  banshee_settings = var.enable_banshee ? {
-    BANSHEE_GATEWAY_SECRET = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault_secret.banshee_gateway[0].versionless_id})"
-  } : {}
+  banshee_settings = var.banshee_settings == null ? {} : merge(var.banshee_settings, {
+    BANSHEE_LIMIT_TABLE = azurerm_storage_table.banshee_limits[0].name
+  })
 }

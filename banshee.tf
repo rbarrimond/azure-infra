@@ -21,23 +21,22 @@ module "banshee" {
   count  = var.banshee_access == null ? 0 : 1
   source = "./modules/banshee"
 
-  access              = var.banshee_access
-  suffix              = "${var.environment}-${random_string.module_suffix.result}"
-  tenant_id           = var.tenant_id
-  resource_group_name = module.core.resource_group_name
-  key_vault_id        = module.core.key_vault_id
-  function_name       = module.the_rob_vault.function_app_name
-  function_host       = module.the_rob_vault.function_app_fqdn
-  gateway_secret_id   = module.the_rob_vault.banshee_gateway_secret_id
-  apim_id             = module.health_assistant_mcp.apim_id
-  apim_name           = module.health_assistant_mcp.apim_name
-  gateway_url         = module.health_assistant_mcp.gateway_url
-  metadata_api        = module.health_assistant_mcp.metadata_api
+  access    = var.banshee_access
+  suffix    = "${var.environment}-${random_string.module_suffix.result}"
+  tenant_id = var.tenant_id
+}
 
-  depends_on = [module.health_assistant_mcp]
+locals {
+  banshee_origin = "https://${module.the_rob_vault.function_app_fqdn}"
 }
 
 output "banshee" {
-  description = "Connection details for the read-only Banshee MCP server when enabled."
-  value       = one(module.banshee[*].connection)
+  description = "OAuth connection for Banshee. Register the client and grant delegated consent separately."
+  value = var.banshee_access == null ? null : {
+    url       = "${local.banshee_origin}/api/banshee/mcp"
+    metadata  = "${local.banshee_origin}/.well-known/oauth-protected-resource/api/banshee/mcp"
+    audience  = module.banshee[0].settings.BANSHEE_AUDIENCE
+    scope     = module.banshee[0].settings.BANSHEE_SCOPE
+    authority = "https://login.microsoftonline.com/${var.tenant_id}/v2.0"
+  }
 }

@@ -101,7 +101,7 @@ Provisioned resources:
 
 Provisioned resources:
 
-- Azure API Management (Standard v2 by default)
+- Azure API Management (Basic v2 by default)
 - Entra ID MCP resource application and delegated `mcp.access` scope
 - OpenAPI-backed source API and Function-key injection from Key Vault
 - REST-to-MCP server and explicit 18-tool allowlist through the APIM preview API

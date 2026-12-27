@@ -1,28 +1,29 @@
-# Banshee on the existing APIM gateway
+# Banshee MCP on the Vault Function App
 
-This opt-in Terraform change pairs with the-rob-vault-app branch feature/banshee-weapon-sql. It reuses the existing Health Assistant APIM service, its Key Vault access and the shared .well-known API. It creates a distinct single-tenant Entra resource application, delegated weapons.read scope, REST source, MCP server, two tools and path-specific discovery operation. Health's audience, tools, OAuth document and user lists stay separate. No additional APIM service or database is provisioned.
+[Vault application PR](https://github.com/rbarrimond/the-rob-vault-app/pull/1) · [Microsoft Entra claims validation](https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation) · [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
-The exposed surface is limited to GET /banshee-source/weapons and GET /banshee-source/weapons/{weaponHash}/sockets. Their backend base is the Vault Function's default HTTPS hostname plus /api/banshee. The MCP URL ends with /banshee-mcp/mcp. Existing direct legacy routes, login callbacks, health probes, inventory and write operations stay as they are. This change does not isolate the entire Function App at the network level.
+The Vault worker serves two read-only tools directly over Streamable HTTP. Banshee has its own single-tenant Entra resource, v2 access tokens, delegated `weapons.read` scope and explicit user and client allowlists. It has no dependency on API Management, Health Assistant, a gateway credential, or an exported Function host key. The hostname is the existing Vault app's default HTTPS hostname.
 
-## Access and deployment
+## Enable in stages
 
-With banshee_access omitted or null the gateway module is disabled and Banshee Function routes reject callers. For an approved rollout supply the following in an untracked environment file with real UUIDs.
+1. Deploy the companion application with Banshee disabled. With `banshee_access` omitted or null the new paths return 404. Smoke-test existing `/api/health`, Bungie callbacks, key-protected routes and timer behavior. Deploy the new host.json and application together.
+2. Register or select the OAuth client in the same tenant. Configure the actual connector's redirect URIs and authorization code flow with PKCE. Keep confidential client credentials in the client. Do not use the resource application as the client. Configure the following in an untracked environment file, replacing the example IDs with the intended **user object ID** and **client application ID**.
 
 ```hcl
 banshee_access = {
-  user_object_ids        = ["<Entra user object ID>"]
-  client_application_ids = ["<OAuth client application ID>"]
+  user_object_ids        = ["<user-object-uuid>"]
+  client_application_ids = ["<client-application-uuid>"]
 }
 ```
 
-Both APIM paths check a delegated access token for the Banshee audience, tenant, scope, client and user. The REST policy removes caller authorization and code, overrides x-functions-key and adds x-banshee-gateway. The Function checks the second header against a Key Vault reference. This prevents an existing host key alone from granting direct access. Treat the shared APIM identity, Terraform state and the default Vault host key as sensitive. The default host key also grants access to legacy Function-key routes. Never log backend headers or expose them as tool arguments. After rotation refresh the host key in Key Vault through the approved infrastructure process and confirm both services resolve the new secret.
+3. Review `terraform plan -var-file=environments/prod.tfvars`. Expect an application, service principal, scope UUID, one BansheeLimits table in existing Vault storage and an update to the existing Vault worker. The app settings change can restart that worker. Review other changes separately. The Azure Table keeps one row per user object ID for the 60 POSTs per minute limit. Requests fail closed if the counter store is unavailable.
+4. After approved deployment use `terraform output -json banshee`. Assign and consent to the emitted delegated scope for the client. Allowlisting an ID alone grants no OAuth permission. Register the emitted URL as an OAuth MCP server. The authority is the tenant-specific Entra v2 issuer. The audience is the Banshee application ID.
+5. Verify the 401 bearer challenge and public protected resource document. Its resource must equal the MCP URL. Sign in and reconnect. Confirm denial for wrong tenant, audience, client, user, missing delegated scope and app-only tokens. A Function key alone must fail. Verify `tools/list` exposes only `searchBansheeWeapons` and `getBansheeSockets`. Search for a Hand Cannon and pass the returned weapon_hash as weaponHash to the socket tool. Confirm matching manifest versions and inspect peak worker memory during refresh.
 
-1. Review the Function changes and deploy through the existing controlled release workflow. Expect 403 with only the host key on the new routes. Check that legacy routes still behave normally.
-2. Review an authenticated environment-specific Terraform plan before approving any apply. Check for unrelated changes, especially Health routing and the shared service. Enabling Banshee changes the Vault app settings and can restart the worker.
-3. Use the connection output to configure the OAuth client with the Banshee delegated permission and grant the appropriate tenant consent. The client registration and redirect URIs are managed separately. Allowlisting an application ID alone does not grant consent.
-4. Check the 401 challenge and path-specific metadata at /.well-known/oauth-protected-resource/banshee-mcp/mcp. Verify that the client follows that path rather than the Health root. Test denied users, clients, audiences and missing scopes on both APIs.
-5. Verify tools/list shows only searchBansheeWeapons and getBansheeSockets. Call both and confirm matching manifest versions. Confirm the existing Health flow still works. Inspect actual worker peak memory and gateway latency before enabling broader traffic.
+## Operations
 
-Local checks use `terraform init -backend=false`, `terraform validate` and an isolated `terraform test` from modules/banshee with mocked providers (tested on Terraform 1.12.2). These checks cannot confirm Azure policy deployment, OAuth consent, preview MCP support or live connectivity.
+The app receives tenant ID, audience, full delegated scope URI, comma-separated user and client IDs and the table name. It uses its existing storage connection. Keep tokens, user IDs and environment files out of logs and source control. Authentication is scoped to the new MCP handler. Global App Service sign-in would affect existing callbacks.
 
-Microsoft references include [exposing REST operations as MCP tools](https://learn.microsoft.com/en-us/azure/api-management/export-rest-mcp-server) and [JWT policy configuration](https://learn.microsoft.com/en-us/azure/api-management/validate-jwt-policy).
+For a reversible rollback, disable the connector and restore the prior application package. Review the plan before setting the variable back to null. Applying that change removes the Banshee application, service principal, scope and rate table. Re-enabling later can require new client grants. Leave the shared Vault storage account and Health resources intact.
+
+For offline validation run `terraform init -backend=false` and `terraform validate` at the root in a clean checkout. Run `terraform init -backend=false` and `terraform test` inside `modules/banshee`. The mocked identity plan cannot establish live consent or client connectivity.
