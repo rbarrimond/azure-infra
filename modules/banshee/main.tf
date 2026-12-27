@@ -6,11 +6,13 @@ terraform {
 }
 
 locals {
-  scope      = "weapons.read"
+  scope      = var.scope_phase == "prepare" ? "weapons.read" : "manifest.read"
   identifier = "api://${var.tenant_id}/banshee-${var.suffix}"
 }
 
+# Keep the original permission ID available for staged upgrades and rollback.
 resource "random_uuid" "scope" {}
+resource "random_uuid" "manifest" {}
 
 resource "azuread_application" "banshee" {
   display_name     = "banshee-mcp-${var.suffix}"
@@ -20,14 +22,27 @@ resource "azuread_application" "banshee" {
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {
-      id                         = random_uuid.scope.result
+      id                         = random_uuid.manifest.result
       type                       = "User"
       enabled                    = true
-      value                      = local.scope
-      admin_consent_display_name = "Read Banshee weapon definitions"
-      admin_consent_description  = "Search weapon definitions and inspect sockets and perks."
-      user_consent_display_name  = "Read Banshee weapon definitions"
-      user_consent_description   = "Search weapon definitions and inspect sockets and perks."
+      value                      = "manifest.read"
+      admin_consent_display_name = "Read Banshee weapon and armor definitions"
+      admin_consent_description  = "Search weapon and armor definitions and inspect sockets, perks, mods and set bonuses."
+      user_consent_display_name  = "Read Banshee weapon and armor definitions"
+      user_consent_description   = "Search weapon and armor definitions and inspect sockets, perks, mods and set bonuses."
+    }
+    dynamic "oauth2_permission_scope" {
+      for_each = var.scope_phase == "manifest" ? [] : [1]
+      content {
+        id                         = random_uuid.scope.result
+        type                       = "User"
+        enabled                    = var.scope_phase != "disable"
+        value                      = "weapons.read"
+        admin_consent_display_name = "Read Banshee weapon definitions"
+        admin_consent_description  = "Search weapon definitions and inspect sockets and perks."
+        user_consent_display_name  = "Read Banshee weapon definitions"
+        user_consent_description   = "Search weapon definitions and inspect sockets and perks."
+      }
     }
   }
 }
