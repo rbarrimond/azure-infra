@@ -77,7 +77,18 @@ resource "azurerm_storage_management_policy" "backup_lifecycle" {
   }
 }
 
-# Azure Functions App (Python 3.11 on Linux - isolated worker compatible)
+# Conditional updates share rate limits and single-use OAuth states across workers.
+resource "azurerm_storage_table" "security" {
+  name                 = "HealthSecurity"
+  storage_account_name = azurerm_storage_account.health.name
+}
+
+resource "azurerm_storage_queue" "withings" {
+  name                 = "withings-webhooks"
+  storage_account_name = azurerm_storage_account.health.name
+}
+
+# Azure Functions App
 resource "azurerm_linux_function_app" "health_assistant" {
   name                        = "func-${var.suffix}"
   location                    = var.location
@@ -91,7 +102,9 @@ resource "azurerm_linux_function_app" "health_assistant" {
   tags                        = var.default_tags
 
   # Application settings
-  app_settings = {
+  app_settings = merge(var.mcp_settings, {
+    "HEALTH_SECURITY_TABLE"                         = azurerm_storage_table.security.name
+    "WITHINGS_QUEUE"                                = azurerm_storage_queue.withings.name
     "WEBSITE_RUN_FROM_PACKAGE"                      = "0"
     "FUNCTIONS_WORKER_RUNTIME"                      = "python"
     "ApplicationInsightsAgent_EXTENSION_VERSION"    = var.application_insights_extension_version
@@ -129,7 +142,7 @@ resource "azurerm_linux_function_app" "health_assistant" {
     "GARMIN_ASYNC_QUEUE_ENABLED"                    = var.garmin_async_queue_enabled
     "ONEDRIVE_ASYNC_QUEUE_NAME"                     = var.async_ingestion_queue_name
     "DEFERRED_RETRY_QUEUE_NAME"                     = var.deferred_retry_queue_name
-  }
+  })
 
   site_config {
     always_on                              = true

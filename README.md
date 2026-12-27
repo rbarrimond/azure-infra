@@ -22,7 +22,7 @@ Projects managed in this repo:
 
 - **Baldwin**: Static website + supporting Function App
 - **The Rob Vault**: Destiny 2 vault backend (Function App + SQL DB + Azure OpenAI deployment)
-- **Health Assistant**: Health data ingestion and analytics, plus an APIM-hosted MCP server for ChatGPT
+- **Health Assistant**: Health data ingestion and analytics, plus a native MCP endpoint on the Function App for ChatGPT
 - **Core Infrastructure**: Shared services (resource group, storage, DNS, Key Vault, monitoring, OpenAI account)
 
 Key Azure services used:
@@ -47,7 +47,7 @@ modules/
 ├── baldwin/            # Static Web App + Function App + DNS
 ├── the_rob_vault/      # SQL DB + Function App + DNS + AI deployment
 ├── health-assistant/   # Storage tables + Function App + DNS + integrations
-└── health-assistant-mcp/ # APIM MCP gateway + Entra OAuth + tool catalog
+└── health-assistant-mcp/ # Entra registration and native MCP settings
 ```
 
 ### Core Module
@@ -99,15 +99,7 @@ Provisioned resources:
 
 ### Health Assistant MCP Module
 
-Provisioned resources:
-
-- Azure API Management (Basic v2 by default)
-- Entra ID MCP resource application and delegated `mcp.access` scope
-- OpenAPI-backed source API and Function-key injection from Key Vault
-- REST-to-MCP server and explicit 18-tool allowlist through the APIM preview API
-- OAuth Protected Resource Metadata endpoint
-- MCP JWT validation and rate-limiting policy
-- APIM diagnostic settings in the shared Log Analytics workspace
+The [Health Assistant deployment guide](HEALTH_ASSISTANT_DEPLOYMENT.md) covers the existing Entra resource, approved caller and delegated `mcp.access` scope. The Function App serves its own 18-tool catalog. No API Management instance, imported OpenAPI policy or exported host key is required.
 
 ## Prerequisites
 
