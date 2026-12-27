@@ -125,7 +125,7 @@ resource "azurerm_linux_function_app" "the_rob_vault" {
     }
   }
 
-  app_settings = {
+  app_settings = merge({
     "BUNGIE_CLIENT_ID"                = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault_secret.bungieClientId.versionless_id})"
     "BUNGIE_CLIENT_SECRET"            = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault_secret.bungieClientSecret.versionless_id})"
     "BUNGIE_REDIRECT_URI"             = "@Microsoft.KeyVault(SecretUri=${azurerm_key_vault_secret.bungieRedirectUri.versionless_id})"
@@ -142,7 +142,7 @@ resource "azurerm_linux_function_app" "the_rob_vault" {
     "SCM_DO_BUILD_DURING_DEPLOYMENT"  = "0"
     "ENABLE_ORYX_BUILD"               = "false"
     "WEBSITE_RUN_FROM_PACKAGE"        = "1"
-  }
+  }, local.banshee_settings)
 
   identity {
     type = "SystemAssigned"
