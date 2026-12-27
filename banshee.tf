@@ -21,19 +21,27 @@ module "banshee" {
   count  = var.banshee_access == null ? 0 : 1
   source = "./modules/banshee"
 
-  access    = var.banshee_access
-  suffix    = "${var.environment}-${random_string.module_suffix.result}"
-  tenant_id = var.tenant_id
+  access       = var.banshee_access
+  suffix       = "${var.environment}-${random_string.module_suffix.result}"
+  tenant_id    = var.tenant_id
+  resource_url = local.banshee_resource
 }
 
 locals {
-  banshee_origin = "https://${module.the_rob_vault.function_app_fqdn}"
+  # Derive this before the worker is configured to avoid a cycle with its Entra settings.
+  vault_suffix     = "therobvault-${var.environment}-${random_string.module_suffix.result}"
+  banshee_origin   = "https://lfa-${local.vault_suffix}.azurewebsites.net"
+  banshee_resource = "${local.banshee_origin}/api/banshee/mcp"
 }
 
 output "banshee" {
+  precondition {
+    condition     = var.banshee_access == null || local.banshee_origin == "https://${module.the_rob_vault.function_app_fqdn}"
+    error_message = "The registered Banshee resource must use the actual Vault hostname."
+  }
   description = "OAuth connection for Banshee. Register the client and grant delegated consent separately."
   value = var.banshee_access == null ? null : {
-    url       = "${local.banshee_origin}/api/banshee/mcp"
+    url       = local.banshee_resource
     metadata  = "${local.banshee_origin}/.well-known/oauth-protected-resource/api/banshee/mcp"
     audience  = module.banshee[0].settings.BANSHEE_AUDIENCE
     scope     = module.banshee[0].settings.BANSHEE_SCOPE

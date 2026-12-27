@@ -15,7 +15,8 @@ resource "random_uuid" "scope" {}
 resource "azuread_application" "banshee" {
   display_name     = "banshee-mcp-${var.suffix}"
   sign_in_audience = "AzureADMyOrg"
-  identifier_uris  = [local.identifier]
+  # ChatGPT sends the HTTPS resource and requests the api:// delegated scope.
+  identifier_uris = [local.identifier, var.resource_url]
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {

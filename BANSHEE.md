@@ -4,6 +4,8 @@
 
 The Vault worker serves two read-only tools directly over Streamable HTTP. Banshee has its own single-tenant Entra resource, v2 access tokens, delegated `weapons.read` scope and explicit user and client allowlists. It has no dependency on API Management, Health Assistant, a gateway credential, or an exported Function host key. The hostname is the existing Vault app's default HTTPS hostname.
 
+Entra must recognize both the `api://` scope prefix and the exact HTTPS MCP resource as identifiers of the same application. A missing identifier can cause `AADSTS9010010` before consent. For ChatGPT use the callback URL shown for this specific connection and enable S256 PKCE for the public client. Request the delegated scope and `offline_access` for renewal.
+
 ## Enable in stages
 
 1. Deploy the companion application with Banshee disabled. With `banshee_access` omitted or null the new paths return 404. Smoke-test existing `/api/health`, Bungie callbacks, key-protected routes and timer behavior. Deploy the new host.json and application together.

@@ -13,12 +13,20 @@ variables {
     user_object_ids        = ["22222222-2222-2222-2222-222222222222"]
     client_application_ids = ["33333333-3333-3333-3333-333333333333"]
   }
-  suffix    = "test"
-  tenant_id = "44444444-4444-4444-4444-444444444444"
+  resource_url = "https://lfa-therobvault-test.azurewebsites.net/api/banshee/mcp"
+  suffix       = "test"
+  tenant_id    = "44444444-4444-4444-4444-444444444444"
 }
 
 run "delegated_identity" {
   command = plan
+  assert {
+    condition = toset(azuread_application.banshee.identifier_uris) == toset([
+      "api://${var.tenant_id}/banshee-test",
+      var.resource_url,
+    ])
+    error_message = "Register both the scope prefix and OAuth resource to avoid AADSTS9010010."
+  }
   assert {
     condition = azuread_application.banshee.sign_in_audience == "AzureADMyOrg" && (
       one(azuread_application.banshee.api).requested_access_token_version == 2 &&

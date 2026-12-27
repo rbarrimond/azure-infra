@@ -143,7 +143,7 @@ module "baldwin" {
 module "the_rob_vault" {
   banshee_settings                       = one(module.banshee[*].settings)
   source                                 = "./modules/the_rob_vault"
-  suffix                                 = "therobvault-${var.environment}-${random_string.module_suffix.result}"
+  suffix                                 = local.vault_suffix
   location                               = var.region
   tenant_id                              = var.tenant_id
   resource_group_name                    = module.core.resource_group_name
