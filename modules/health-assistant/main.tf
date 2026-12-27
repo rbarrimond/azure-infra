@@ -109,6 +109,7 @@ resource "azurerm_linux_function_app" "health_assistant" {
     "FUNCTIONS_WORKER_RUNTIME"                      = "python"
     "ApplicationInsightsAgent_EXTENSION_VERSION"    = var.application_insights_extension_version
     "AZURE_STORAGE_ACCOUNT_URL"                     = azurerm_storage_account.health.primary_blob_endpoint
+    "API_DOCS_DIR"                                  = "/home/site/wwwroot/api_docs"
     "PUBLIC_BASE_URL"                               = "https://${var.dns_subdomain}.${var.zone_name}"
     "PLUGIN_LOGO_URL"                               = var.plugin_logo_url
     "PLUGIN_CONTACT_EMAIL"                          = var.plugin_contact_email
