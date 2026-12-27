@@ -30,10 +30,10 @@ run "delegated_identity" {
   assert {
     condition = azuread_application.banshee.sign_in_audience == "AzureADMyOrg" && (
       one(azuread_application.banshee.api).requested_access_token_version == 2 &&
-      one(one(azuread_application.banshee.api).oauth2_permission_scope).value == "manifest.read" &&
-      one(one(azuread_application.banshee.api).oauth2_permission_scope).type == "User"
+      { for p in one(azuread_application.banshee.api).oauth2_permission_scope : p.value => p.type if p.enabled }
+      == { "manifest.read" = "User", "weapons.read" = "User" }
     )
-    error_message = "Expose a single delegated v2 scope in one tenant."
+    error_message = "Expose both delegated v2 scopes in one tenant."
   }
   assert {
     condition = output.settings == {
@@ -44,47 +44,5 @@ run "delegated_identity" {
       BANSHEE_SCOPE     = "api://${var.tenant_id}/banshee-test/manifest.read"
     }
     error_message = "Only the independent Banshee authorization settings belong in the worker."
-  }
-}
-
-run "prepare" {
-  command = plan
-  variables {
-    scope_phase = "prepare"
-  }
-  assert {
-    condition = endswith(output.settings.BANSHEE_SCOPE, "/weapons.read") && (
-      { for p in one(azuread_application.banshee.api).oauth2_permission_scope : p.value => p.enabled }
-      == { "manifest.read" = true, "weapons.read" = true }
-    )
-    error_message = "Unexpected worker scope or delegated permissions during prepare."
-  }
-}
-
-run "cutover" {
-  command = plan
-  variables {
-    scope_phase = "cutover"
-  }
-  assert {
-    condition = endswith(output.settings.BANSHEE_SCOPE, "/manifest.read") && (
-      { for p in one(azuread_application.banshee.api).oauth2_permission_scope : p.value => p.enabled }
-      == { "manifest.read" = true, "weapons.read" = true }
-    )
-    error_message = "Unexpected worker scope or delegated permissions during cutover."
-  }
-}
-
-run "disable" {
-  command = plan
-  variables {
-    scope_phase = "disable"
-  }
-  assert {
-    condition = endswith(output.settings.BANSHEE_SCOPE, "/manifest.read") && (
-      { for p in one(azuread_application.banshee.api).oauth2_permission_scope : p.value => p.enabled }
-      == { "manifest.read" = true, "weapons.read" = false }
-    )
-    error_message = "Unexpected worker scope or delegated permissions during disable."
   }
 }

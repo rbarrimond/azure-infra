@@ -17,17 +17,10 @@ variable "banshee_access" {
   }
 }
 
-variable "banshee_scope_phase" {
-  description = "Existing installations use prepare, cutover, disable, then manifest. Fresh installs use manifest."
-  type        = string
-  default     = "manifest"
-}
-
 module "banshee" {
   count  = var.banshee_access == null ? 0 : 1
   source = "./modules/banshee"
 
-  scope_phase  = var.banshee_scope_phase
   access       = var.banshee_access
   suffix       = "${var.environment}-${random_string.module_suffix.result}"
   tenant_id    = var.tenant_id

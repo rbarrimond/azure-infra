@@ -2,18 +2,15 @@
 
 [Vault application PR](https://github.com/rbarrimond/the-rob-vault-app/pull/1) · [Microsoft Entra claims validation](https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation) · [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
-The Vault worker serves four read-only tools directly over Streamable HTTP. Banshee has its own single-tenant Entra resource, v2 access tokens, delegated `manifest.read` scope and explicit user and client allowlists. It has no dependency on API Management, Health Assistant, a gateway credential, or an exported Function host key. The hostname is the existing Vault app's default HTTPS hostname.
+The Vault worker serves four read-only tools directly over Streamable HTTP. Banshee has its own single-tenant Entra resource, v2 access tokens, delegated `manifest.read` and `weapons.read` scopes and explicit user and client allowlists. It has no dependency on API Management, Health Assistant, a gateway credential, or an exported Function host key. The hostname is the existing Vault app's default HTTPS hostname.
 
 Entra must recognize both the `api://` scope prefix and the exact HTTPS MCP resource as identifiers of the same application. A missing identifier can cause `AADSTS9010010` before consent. For ChatGPT use the callback URL shown for this specific connection and enable S256 PKCE for the public client. Request the delegated scope and `offline_access` for renewal.
 
-## Upgrade an existing weapons.read installation
+## Delegated permissions
 
-Set `banshee_scope_phase` explicitly **before the first plan**. The default `manifest` is for a clean installation or a completed migration. Review a separate plan at each step. Preserve the application, service principal, audience, identifier URIs, allowlists and rate table. Stop if a plan replaces the identity.
+Both permissions are permanent. Keep the existing IDs and remove any migration phase override from deployment inputs. The worker setting and default output use `manifest.read`. Configure limited clients to request only the same URI ending in `/weapons.read`. A token with both permissions gets the full catalog.
 
-1. **prepare** adds the delegated `manifest.read` permission with its own UUID. The current worker and its scope remain unchanged. Add the new permission to the existing client and grant consent for the full URI ending in `/manifest.read`. Retain the old grant for rollback.
-2. **cutover** switches the worker setting and scope output. Coordinate the Function package update and client reconnect in the same window. Mismatched scope configuration and code disable the endpoint. Verify discovery, a fresh token, all four tools, and denial of a weapons-only token. If necessary restore the old package, client scope and `prepare` setting together.
-3. **disable** disables the legacy permission after client verification. Remove stale client grants and references to the old scope.
-4. **manifest** removes the disabled permission. Keep the original UUID resource for rollback. The only exposed delegated scope is now `manifest.read`.
+Verify weapon-only tokens can list and call both weapon tools and cannot invoke either armor tool directly. Verify manifest tokens can list and use all four tools. Keep the user and client allowlists in place.
 
 ## New installation
 
@@ -28,7 +25,7 @@ banshee_access = {
 ```
 
 3. Review `terraform plan -var-file=environments/prod.tfvars`. Expect an application, service principal, scope UUID, one BansheeLimits table in existing Vault storage and an update to the existing Vault worker. The app settings change can restart that worker. Review other changes separately. The Azure Table keeps one row per user object ID for the 60 POSTs per minute limit. Requests fail closed if the counter store is unavailable.
-4. After approved deployment use `terraform output -json banshee`. Assign and consent to the emitted delegated scope for the client. Allowlisting an ID alone grants no OAuth permission. Register the emitted URL as an OAuth MCP server. The authority is the tenant-specific Entra v2 issuer. The audience is the Banshee application ID.
+4. After approved deployment use `terraform output -json banshee`. For full access, assign and consent to the emitted delegated scope for the client. Allowlisting an ID alone grants no OAuth permission. Register the emitted URL as an OAuth MCP server. The authority is the tenant-specific Entra v2 issuer. The audience is the Banshee application ID.
 5. Verify the 401 bearer challenge and public protected resource document. Its resource must equal the MCP URL. Sign in and reconnect. Confirm denial for wrong tenant, audience, client, user, missing delegated scope and app-only tokens. A Function key alone must fail. Verify `tools/list` exposes only `searchBansheeWeapons`, `getBansheeSockets`, `searchBansheeArmor` and `getBansheeArmorSockets`. Search for a Hand Cannon and pass the returned weapon_hash as weaponHash to the socket tool. Confirm matching manifest versions and inspect peak worker memory during refresh.
 
 ## Operations

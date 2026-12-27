@@ -6,11 +6,11 @@ terraform {
 }
 
 locals {
-  scope      = var.scope_phase == "prepare" ? "weapons.read" : "manifest.read"
+  scope      = "manifest.read"
   identifier = "api://${var.tenant_id}/banshee-${var.suffix}"
 }
 
-# Keep the original permission ID available for staged upgrades and rollback.
+# Preserve both published permission IDs and existing client consents.
 resource "random_uuid" "scope" {}
 resource "random_uuid" "manifest" {}
 
@@ -31,18 +31,15 @@ resource "azuread_application" "banshee" {
       user_consent_display_name  = "Read Banshee weapon and armor definitions"
       user_consent_description   = "Search weapon and armor definitions and inspect sockets, perks, mods and set bonuses."
     }
-    dynamic "oauth2_permission_scope" {
-      for_each = var.scope_phase == "manifest" ? [] : [1]
-      content {
-        id                         = random_uuid.scope.result
-        type                       = "User"
-        enabled                    = var.scope_phase != "disable"
-        value                      = "weapons.read"
-        admin_consent_display_name = "Read Banshee weapon definitions"
-        admin_consent_description  = "Search weapon definitions and inspect sockets and perks."
-        user_consent_display_name  = "Read Banshee weapon definitions"
-        user_consent_description   = "Search weapon definitions and inspect sockets and perks."
-      }
+    oauth2_permission_scope {
+      id                         = random_uuid.scope.result
+      type                       = "User"
+      enabled                    = true
+      value                      = "weapons.read"
+      admin_consent_display_name = "Read Banshee weapon definitions"
+      admin_consent_description  = "Search weapon definitions and inspect sockets and perks."
+      user_consent_display_name  = "Read Banshee weapon definitions"
+      user_consent_description   = "Search weapon definitions and inspect sockets and perks."
     }
   }
 }
