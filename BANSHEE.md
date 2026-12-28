@@ -2,7 +2,7 @@
 
 [Vault application PR](https://github.com/rbarrimond/the-rob-vault-app/pull/1) · [Microsoft Entra claims validation](https://learn.microsoft.com/en-us/entra/identity-platform/claims-validation) · [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 
-The Vault worker serves four read-only tools directly over Streamable HTTP. Banshee has its own single-tenant Entra resource, v2 access tokens, delegated `manifest.read` and `weapons.read` scopes and explicit user and client allowlists. It has no dependency on API Management, Health Assistant, a gateway credential, or an exported Function host key. The hostname is the existing Vault app's default HTTPS hostname.
+The Vault worker serves six read-only tools directly over Streamable HTTP. Banshee has its own single-tenant Entra resource, v2 access tokens, delegated `manifest.read` and `weapons.read` scopes and explicit user and client allowlists. It has no dependency on API Management, Health Assistant, a gateway credential, or an exported Function host key. The hostname is the existing Vault app's default HTTPS hostname.
 
 Entra must recognize both the `api://` scope prefix and the exact HTTPS MCP resource as identifiers of the same application. A missing identifier can cause `AADSTS9010010` before consent. For ChatGPT use the callback URL shown for this specific connection and enable S256 PKCE for the public client. Request the delegated scope and `offline_access` for renewal.
 
@@ -10,7 +10,18 @@ Entra must recognize both the `api://` scope prefix and the exact HTTPS MCP reso
 
 Both permissions are permanent. Keep the existing IDs and remove any migration phase override from deployment inputs. The worker setting and default output use `manifest.read`. Configure limited clients to request only the same URI ending in `/weapons.read`. A token with both permissions gets the full catalog.
 
-Verify weapon-only tokens can list and call both weapon tools and cannot invoke either armor tool directly. Verify manifest tokens can list and use all four tools. Keep the user and client allowlists in place.
+The [MCP server](https://github.com/rbarrimond/the-rob-vault-app/blob/master/VaultSentinelPlatform/api/banshee_mcp.py) applies the same permissions to discovery (`tools/list`) and direct invocation (`tools/call`). The table assumes a valid delegated token and an allowlisted user and client.
+
+| Tool | Purpose | `weapons.read` only | `manifest.read` with or without `weapons.read` |
+| --- | --- | --- | --- |
+| `searchBansheeWeapons` | Search weapon definitions | Allow | Allow |
+| `getBansheeSockets` | Inspect weapon sockets, perks and base stats | Allow | Allow |
+| `calculateBansheeWeaponStats` | Calculate theoretical or equipped weapon stats | Allow | Allow |
+| `searchBansheeArmor` | Search armor definitions | Deny | Allow |
+| `getBansheeArmorSockets` | Inspect armor sockets, mods and set bonuses | Deny | Allow |
+| `getBansheeUpgradeCosts` | Look up weapon or armor material requirements | Deny | Allow |
+
+`getBansheeUpgradeCosts` requires `manifest.read` even for a weapon hash. The server checks permission for the combined tool before evaluating the item. A token with neither scope is rejected.
 
 ## New installation
 
@@ -26,7 +37,9 @@ banshee_access = {
 
 3. Review `terraform plan -var-file=environments/prod.tfvars`. Expect an application, service principal, scope UUID, one BansheeLimits table in existing Vault storage and an update to the existing Vault worker. The app settings change can restart that worker. Review other changes separately. The Azure Table keeps one row per user object ID for the 60 POSTs per minute limit. Requests fail closed if the counter store is unavailable.
 4. After approved deployment use `terraform output -json banshee`. For full access, assign and consent to the emitted delegated scope for the client. Allowlisting an ID alone grants no OAuth permission. Register the emitted URL as an OAuth MCP server. The authority is the tenant-specific Entra v2 issuer. The audience is the Banshee application ID.
-5. Verify the 401 bearer challenge and public protected resource document. Its resource must equal the MCP URL. Sign in and reconnect. Confirm denial for wrong tenant, audience, client, user, missing delegated scope and app-only tokens. A Function key alone must fail. Verify `tools/list` exposes only `searchBansheeWeapons`, `getBansheeSockets`, `searchBansheeArmor` and `getBansheeArmorSockets`. Search for a Hand Cannon and pass the returned weapon_hash as weaponHash to the socket tool. Confirm matching manifest versions and inspect peak worker memory during refresh.
+5. Verify the 401 bearer challenge and public protected resource document. Its resource must equal the MCP URL. Sign in and reconnect. Confirm denial for wrong tenant, audience, client, user, missing delegated scope and app-only tokens. A Function key alone must fail. Keep the user and client allowlists in place for the following checks.
+6. With only `weapons.read`, verify that `tools/list` returns exactly the three allowed weapon tools. Search for a Hand Cannon and pass its `weapon_hash` as `weaponHash` to both the socket and stat tools. Confirm that direct calls to both armor tools and the upgrade tool fail, including an upgrade request with a weapon `itemHash`.
+7. With `manifest.read`, verify that all six tools appear and can be called. Repeat the weapon checks, search for armor, pass `armor_hash` as `armorHash` to the armor socket tool and use either equipment hash as `itemHash` for upgrade costs. Check that a token carrying both scopes has the same access. Use the [application examples](https://github.com/rbarrimond/the-rob-vault-app/blob/master/docs/banshee.md) for sample inputs. Confirm matching manifest versions and inspect peak worker memory during refresh.
 
 ## Operations
 
