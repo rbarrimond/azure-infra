@@ -31,9 +31,9 @@ run "delegated_identity" {
     condition = azuread_application.banshee.sign_in_audience == "AzureADMyOrg" && (
       one(azuread_application.banshee.api).requested_access_token_version == 2 &&
       { for p in one(azuread_application.banshee.api).oauth2_permission_scope : p.value => p.type if p.enabled }
-      == { "manifest.read" = "User", "weapons.read" = "User" }
+      == { "manifest.read" = "User", "weapons.read" = "User", "query.read" = "User" }
     )
-    error_message = "Expose both delegated v2 scopes in one tenant."
+    error_message = "Expose all three delegated v2 scopes in one tenant."
   }
   assert {
     condition = output.settings == {

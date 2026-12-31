@@ -45,6 +45,7 @@ output "banshee" {
     metadata  = "${local.banshee_origin}/.well-known/oauth-protected-resource/api/banshee/mcp"
     audience  = module.banshee[0].settings.BANSHEE_AUDIENCE
     scope     = module.banshee[0].settings.BANSHEE_SCOPE
+    sql_scope = "${trimsuffix(module.banshee[0].settings.BANSHEE_SCOPE, "/manifest.read")}/query.read"
     authority = "https://login.microsoftonline.com/${var.tenant_id}/v2.0"
   }
 }
