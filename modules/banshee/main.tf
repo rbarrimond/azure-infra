@@ -22,6 +22,16 @@ resource "azuread_application" "banshee" {
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {
+      id                         = "8dbfb0fd-5a93-461e-99b9-67200de4c258"
+      type                       = "User"
+      enabled                    = true
+      value                      = "query.read"
+      admin_consent_display_name = "Run read-only Banshee catalog queries"
+      admin_consent_description  = "Read weapon and armor definitions and run bounded SQL on the public manifest catalog."
+      user_consent_display_name  = "Run read-only Banshee catalog queries"
+      user_consent_description   = "Read weapon and armor definitions and run bounded SQL on the public manifest catalog."
+    }
+    oauth2_permission_scope {
       id                         = random_uuid.manifest.result
       type                       = "User"
       enabled                    = true
