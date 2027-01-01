@@ -22,6 +22,14 @@ resource "azuread_application" "banshee" {
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {
+      id                         = "bda8be19-8eb2-46b2-a442-fc2c29146c9a"
+      type                       = "Admin"
+      enabled                    = true
+      value                      = "inventory.write"
+      admin_consent_display_name = "Move and equip linked Destiny inventory"
+      admin_consent_description  = "Allow Rahool to move and equip items for the configured linked owner."
+    }
+    oauth2_permission_scope {
       id                         = "90b77ec6-1d34-4388-86d5-843fc5375d0e"
       type                       = "User"
       enabled                    = true
