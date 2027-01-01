@@ -308,3 +308,8 @@ variable "postgres_allow_azure_services" {
   type        = bool
   default     = true
 }
+variable "rahool_owner" {
+  description = "Bind the authorized Entra object ID to its Destiny membership. Null disables Rahool."
+  type        = object({ oid = string, membership_id = string })
+  default     = null
+}

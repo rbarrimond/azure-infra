@@ -130,6 +130,7 @@ module "baldwin" {
 
 module "the_rob_vault" {
   banshee_settings                       = one(module.banshee[*].settings)
+  rahool_owner                           = var.rahool_owner
   source                                 = "./modules/the_rob_vault"
   suffix                                 = local.vault_suffix
   location                               = var.region

@@ -22,6 +22,16 @@ resource "azuread_application" "banshee" {
   api {
     requested_access_token_version = 2
     oauth2_permission_scope {
+      id                         = "90b77ec6-1d34-4388-86d5-843fc5375d0e"
+      type                       = "User"
+      enabled                    = true
+      value                      = "inventory.read"
+      admin_consent_display_name = "Read linked Destiny inventory"
+      admin_consent_description  = "Read the linked owner’s vault, equipment, stats and socket choices."
+      user_consent_display_name  = "Read linked Destiny inventory"
+      user_consent_description   = "Read my linked vault, equipment, stats and socket choices."
+    }
+    oauth2_permission_scope {
       id                         = "8dbfb0fd-5a93-461e-99b9-67200de4c258"
       type                       = "User"
       enabled                    = true

@@ -19,5 +19,14 @@ resource "azurerm_storage_table" "banshee_limits" {
 locals {
   banshee_settings = var.banshee_settings == null ? {} : merge(var.banshee_settings, {
     BANSHEE_LIMIT_TABLE = azurerm_storage_table.banshee_limits[0].name
+    }, var.rahool_owner == null ? {} : {
+    RAHOOL_OWNER_OID     = var.rahool_owner.oid
+    RAHOOL_MEMBERSHIP_ID = var.rahool_owner.membership_id
   })
+}
+
+variable "rahool_owner" {
+  description = "Bind the authorized Entra object ID to its Destiny membership. Null disables Rahool."
+  type        = object({ oid = string, membership_id = string })
+  default     = null
 }
