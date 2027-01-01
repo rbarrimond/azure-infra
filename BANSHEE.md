@@ -45,6 +45,17 @@ banshee_access = {
 
 8. With `query.read`, renew the token and refresh the connector. Confirm all eight tools and check [the SQL example and evaluation reports](https://github.com/rbarrimond/the-rob-vault-app/blob/master/docs/banshee-sql.md). Verify both narrower tiers deny both analytical tools.
 
+## Verify Rahool inventory visibility
+
+Refresh the connected client's tool catalog after a schema deployment. Using an owner connection with `inventory.read`, select one tiered item and call `searchRahoolInventory` through the live connector.
+
+1. Verify the default summary returns the numeric `gearTier`, the rarity label in `tier`, and the shared freshness fields. Use summary for ordinary browsing and location checks.
+2. Request `detail: "analysis"` on the same instance and verify its live stats and sockets. Use analysis for gear and build decisions.
+3. Request `detail: "full"` only to check raw item data or diagnose a discrepancy. With two successive deeper reads inside the cache window, compare `itemDetailsCheckedAt` to verify the supplemental read was reused.
+4. Check that legacy `details: true` still returns the cached detail fields. Verify post-write read deferral against an existing confirmed receipt or in a test fixture.
+
+Keep `refresh` off for routine checks. Use `sourceMintedAt`, `pendingWriteCount` and `nextCheckAt` to distinguish cache freshness from Bungie read catch-up. The [application visibility contract](https://github.com/rbarrimond/the-rob-vault-app/blob/master/docs/banshee.md#rahool-cached-account-reads) describes the fields and page limits.
+
 ## Operations
 
 The app receives tenant ID, audience, full delegated scope URI, comma-separated user and client IDs and the table name. It uses its existing storage connection. Keep tokens, user IDs and environment files out of logs and source control. Authentication is scoped to the new MCP handler. Global App Service sign-in would affect existing callbacks.
